@@ -37,3 +37,9 @@ npm run build
 The SQL files in `supabase/tests` use transactions with disposable fixture identities and rollback. Run on a local/test Supabase database (or a carefully controlled hosted SQL session). They verify account isolation, sharing, challenge joining, nudges, and scheduled notifications. The hosted migration history should match the checked-in migration filenames.
 
 Before public deployment, configure the production authentication redirect URL, reliable authentication email delivery, any browser-push/email reminder providers, and perform a two-account browser test. Never commit `.env.local`.
+
+## React Bits interface
+Resolute includes nine React Bits TypeScript/Tailwind components obtained from the upstream public registry: Magic Bento, Click Spark, Stepper, Holo Card, Activity Ribbon, Fold Send, Star Border, Animated List and Bell Toggle. Their license is retained in `src/components/react-bits/LICENSE.md`. The application adapts the components for React 18, Tailwind 3, the Resolute palette, accessible list semantics, and confirmed backend actions.
+- Dashboard cards, activity charts and achievements use existing authenticated goal/check-in records. Achievements are derived from saved history, not a separate award table; corrections to check-ins can change their earned state. No new database migration is needed.
+- The new-goal wizard preserves entered values across steps and uses the original atomic create-resolution RPC. Editing remains a single form.
+- Email and browser-push reminder preferences can be saved; external delivery remains a separate integration.

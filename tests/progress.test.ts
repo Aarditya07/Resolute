@@ -39,3 +39,25 @@ test("journal time labels use the selected timezone across midnight",()=>{
  assert.match(stamp,/2 Jan 2027/);
  assert.match(stamp,/1:30/);
 });
+
+test("historical achievements count consecutive days and exclude dates outside the goal", async()=>{
+ const {bestStreak,getAchievements}=await import("../src/lib/progress");
+ const g={...goal,start_date:"2027-01-01"};
+ const history=Array.from({length:7},(_,i)=>entry(`2027-01-0${i+1}`));
+ assert.equal(bestStreak(g,[...history,entry("2027-01-09"),entry("2027-02-01"),entry("2026-12-31")],"2027-01-10"),7);
+ const awards=getAchievements([g],history,"2027-01-10");
+ assert.equal(awards[0].progress,7);assert.equal(awards[1].progress,7);assert.equal(awards[3].progress,0);
+ assert.equal(bestStreak(g,[...history,entry("2027-01-08",0)],"2027-01-10"),7);
+});
+test("weekly achievements count a week only once and daily history includes zero days",async()=>{
+ const {bestStreak,activityHistory,getAchievements}=await import("../src/lib/progress");
+ const g={...goal,start_date:"2027-01-01",frequency:"weekly" as const};
+ const checkins=[entry("2027-01-01",3),entry("2027-01-02",2),entry("2027-01-04",5),entry("2027-01-11"),entry("2027-01-18"),entry("2027-02-01")];
+ assert.equal(bestStreak(g,checkins,"2027-01-20"),4);
+ const awards=getAchievements([g],checkins,"2027-01-20");
+ assert.equal(awards[2].progress,4);assert.equal(awards[3].progress,1);
+ const points=activityHistory(g,checkins,"2027-01-04");
+ assert.deepEqual(points.map(p=>p.value),[3,2,0,5]);assert.equal(points.length,4);
+ assert.deepEqual(activityHistory({...g,start_date:"2027-02-01"},checkins,"2027-01-20"),[]);
+ assert.equal(activityHistory(g,checkins,"2027-12-31").length,30);
+});

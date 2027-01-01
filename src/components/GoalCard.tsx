@@ -3,6 +3,8 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CountUp from "@/components/CountUp";
+import ClickSpark, { type ClickSparkHandle } from "@/components/react-bits/ClickSpark";
+import AnimatedList from "@/components/react-bits/AnimatedList";
 import JournalTimestamp from "@/components/JournalTimestamp";
 import { type GoalRow, type JournalEntry, type summarize, mergeJournalEntries, targetLabel } from "@/lib/progress";
 import { createClient } from "@/lib/supabase/client";
@@ -19,6 +21,7 @@ export default function GoalCard({ goal, progress, today, journal, timeZone, sho
   const [todayValue, setTodayValue] = useState(progress.todayValue);
   const [pending, setPending] = useState(false);
   const pendingRef=useRef(false);
+  const sparkRef=useRef<ClickSparkHandle>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     setTodayValue(progress.todayValue);
@@ -37,6 +40,7 @@ export default function GoalCard({ goal, progress, today, journal, timeZone, sho
       const {error} = await createClient().rpc("set_checkin", { p_goal: goal.id, p_date: today, p_value: next });
       if (error) throw error;
       setTodayValue(next);
+      if (next > 0) sparkRef.current?.spark();
       router.refresh();
     } catch { setError("Could not save your check-in. Please try again."); }
     finally { pendingRef.current=false;setPending(false); }
@@ -62,10 +66,10 @@ export default function GoalCard({ goal, progress, today, journal, timeZone, sho
           <h3 className="font-display text-lg font-semibold"><Link href={`/goals/${goal.id}`}>{goal.title}</Link></h3>
           <p className="text-sm text-ink/60">{targetLabel(goal)} · <CountUp to={progress.streak} duration={1} /> {goal.frequency === "weekly" ? "week" : "day"} streak</p>
         </div>
-        <button disabled={pending || !progress.active} onClick={() => checkin(todayValue ? 0 : 1)} aria-pressed={todayValue > 0}
+        <ClickSpark ref={sparkRef} manual sparkColor={["#F5B83D","#E8467C","#0E9F8E"]} sparkCount={14} sparkRadius={54} sparkSize={10} shape="star" duration={650} className="!h-auto !w-auto shrink-0"><button disabled={pending || !progress.active} onClick={() => checkin(todayValue ? 0 : 1)} aria-pressed={todayValue > 0}
           className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${todayValue ? "bg-done text-white" : "border-2 border-ink/20 hover:border-done"}`}>
           {todayValue ? "Done today" : progress.active ? "Check in" : "Outside goal dates"}
-        </button>
+        </button></ClickSpark>
       </div>
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full rounded-full bg-done transition-all" style={{width:`${pct}%`}} />
@@ -90,10 +94,7 @@ export default function GoalCard({ goal, progress, today, journal, timeZone, sho
         <div className="flex justify-between gap-2"><h4 className="text-sm font-semibold">Journal <span className="font-normal text-ink/50">({notes.length})</span></h4>
           {!showAllNotes&&<Link href={`/goals/${goal.id}#journal`} className="text-xs font-medium text-spark">View all</Link>}</div>
         {shownNotes.length===0&&<p className="text-sm text-ink/60">Your progress notes will appear here.</p>}
-        <ol className="space-y-2">{shownNotes.map(entry=><li key={entry.id} className="rounded-lg bg-mist px-3 py-2">
-          <JournalTimestamp createdAt={entry.created_at} timeZone={timeZone}/>
-          <p className="mt-1 whitespace-pre-wrap break-words text-sm">{entry.note}</p>
-        </li>)}</ol>
+        {shownNotes.length>0&&<AnimatedList items={shownNotes.map(entry=>({id:entry.id,title:<div className="w-full min-w-0"><JournalTimestamp createdAt={entry.created_at} timeZone={timeZone}/><p className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">{entry.note}</p></div>}))} interactive={false} ariaLabel="Journal entries" frame={false} theme="light" width="100%" maxHeight={showAllNotes?520:320} showGradients={false} animateOnce animation="slide" selectOnHover={false} enableArrowNavigation={false} itemClassName="!p-3" renderItem={item=>typeof item==="string"?item:item.title}/> }
       </section>}
       {error && <p role="alert" className="mt-2 text-sm text-spark">{error}</p>}
     </article>

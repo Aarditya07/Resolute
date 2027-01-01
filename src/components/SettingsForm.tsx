@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import BellToggle from "@/components/react-bits/BellToggle";
 import { field, labelCls, primaryBtn } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import type { Settings } from "@/lib/progress";
-function Toggle({label,hint,on,set}:{label:string;hint:string;on:boolean;set:(v:boolean)=>void}) {
-  return <label className="flex items-start gap-3"><input type="checkbox" checked={on} onChange={e=>set(e.target.checked)} className="mt-1.5"/><span><span className="block font-medium">{label}</span><span className="text-sm text-ink/60">{hint}</span></span></label>;
+function Toggle({label,hint,on,set,disabled}:{label:string;hint:string;on:boolean;set:(v:boolean)=>void;disabled:boolean}) {
+  return <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3"><div className="min-w-0 flex-1 basis-48"><span className="block font-medium">{label}</span><span className="text-sm text-ink/60">{hint}</span></div><BellToggle label={label} pressed={on} onChange={set} disabled={disabled} offLabel="Off" onLabel="On" background="#EEF2F7" color="#12233F" onBackground="#0E9F8E" onColor="#FFFFFF" badge={false} size="sm" /></div>;
 }
 export default function SettingsForm({initial,hasSettings,name,userId}:{initial:Settings;hasSettings:boolean;name:string;userId:string}) {
   const router=useRouter();
@@ -39,10 +40,10 @@ export default function SettingsForm({initial,hasSettings,name,userId}:{initial:
     <div><label htmlFor="displayName" className={labelCls}>Display name</label><input id="displayName" name="displayName" defaultValue={name} required maxLength={100} className={field}/><p className="text-sm text-ink/60">Visible to people in your circles.</p></div>
     <h2 className="font-display text-xl font-bold">Reminders</h2>
     <p className="text-sm text-ink/60">In-app reminders are scheduled automatically. Browser and email delivery will be enabled in a later update.</p>
-    <Toggle label="In-app reminders" hint="Receive reminders and weekly summaries on your dashboard." on={inApp} set={setInApp}/>
-    <Toggle label="Browser notifications" hint="A daily nudge at your reminder time." on={push} set={setPush}/>
-    <Toggle label="Email reminders" hint="Get the nudge in your inbox as well." on={email} set={setEmail}/>
-    <Toggle label="Weekly summary" hint="Every Sunday: what you finished and what slipped." on={weekly} set={setWeekly}/>
+    <Toggle disabled={pending} label="In-app reminders" hint="Receive reminders and weekly summaries on your dashboard." on={inApp} set={v=>{setInApp(v);setSaved(false);}}/>
+    <Toggle disabled={pending} label="Browser notifications" hint="A daily nudge at your reminder time." on={push} set={v=>{setPush(v);setSaved(false);}}/>
+    <Toggle disabled={pending} label="Email reminders" hint="Get the nudge in your inbox as well." on={email} set={v=>{setEmail(v);setSaved(false);}}/>
+    <Toggle disabled={pending} label="Weekly summary" hint="Every Sunday: what you finished and what slipped." on={weekly} set={v=>{setWeekly(v);setSaved(false);}}/>
     <div className="grid grid-cols-3 gap-4">
       <div><label htmlFor="t" className={labelCls}>Daily reminder</label><input id="t" name="remind" type="time" required defaultValue={initial.remind_at.slice(0,5)} className={field}/></div>
       <div><label htmlFor="qf" className={labelCls}>Quiet from</label><input id="qf" name="quietFrom" type="time" required defaultValue={initial.quiet_from.slice(0,5)} className={field}/></div>
