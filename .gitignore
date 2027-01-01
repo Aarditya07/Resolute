@@ -44,3 +44,6 @@ next-env.d.ts
 local.db*
 *.sqlite
 *.sqlite3
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
