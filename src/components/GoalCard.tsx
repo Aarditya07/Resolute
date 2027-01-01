@@ -1,49 +1,59 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CountUp from "@/components/CountUp";
-import { type GoalRow, type summarize, targetLabel } from "@/lib/progress";
+import JournalTimestamp from "@/components/JournalTimestamp";
+import { type GoalRow, type JournalEntry, type summarize, mergeJournalEntries, targetLabel } from "@/lib/progress";
 import { createClient } from "@/lib/supabase/client";
 
-export default function GoalCard({ goal, progress, today, initialNote }: {
-  goal: GoalRow; progress: ReturnType<typeof summarize>; today: string; initialNote: string;
+export default function GoalCard({ goal, progress, today, journal, timeZone, showAllNotes=false }: {
+  goal: GoalRow; progress: ReturnType<typeof summarize>; today: string; journal: JournalEntry[]; timeZone?:string; showAllNotes?:boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [note, setNote] = useState(initialNote);
-  const [savedNote, setSavedNote] = useState(initialNote);
+  const [note, setNote] = useState("");
+  const [confirmedNotes, setConfirmedNotes] = useState<JournalEntry[]>([]);
+  const [saved, setSaved] = useState(false);
   const [value, setValue] = useState(String(progress.todayValue || 1));
   const [todayValue, setTodayValue] = useState(progress.todayValue);
   const [pending, setPending] = useState(false);
+  const pendingRef=useRef(false);
   const [error, setError] = useState("");
   useEffect(() => {
     setTodayValue(progress.todayValue);
     setValue(String(progress.todayValue || 1));
   }, [progress.todayValue]);
+  // The database response is immediately visible, and server refreshes are merged by record ID.
+  const notes=mergeJournalEntries(confirmedNotes,journal);
+  const shownNotes=showAllNotes?notes:notes.slice(0,3);
   const done = progress.done - progress.todayValue + todayValue;
   const pct = Math.min(100, Math.round(done / goal.target * 100));
   async function checkin(next: number) {
+    if (pendingRef.current) return;
     if (!Number.isInteger(next) || next < 0 || next > 1000000000) return setError("Enter a whole number between 1 and 1,000,000,000.");
-    setPending(true); setError("");
+    pendingRef.current=true;setPending(true);setError("");
     try {
       const {error} = await createClient().rpc("set_checkin", { p_goal: goal.id, p_date: today, p_value: next });
       if (error) throw error;
       setTodayValue(next);
       router.refresh();
     } catch { setError("Could not save your check-in. Please try again."); }
-    finally { setPending(false); }
+    finally { pendingRef.current=false;setPending(false); }
   }
   async function saveNote() {
-    if (!note.trim()) return setError("Write a note first.");
-    setPending(true); setError("");
+    if (pendingRef.current) return;
+    const text=note.trim();
+    if (!text) return setError("Write a note first.");
+    pendingRef.current=true;setPending(true);setError("");setSaved(false);
     try {
-      const {error} = await createClient().rpc("save_journal", {p_goal:goal.id,p_date:today,p_note:note.trim()});
-      if (error) throw error;
-      setSavedNote(note.trim());
+      const {data,error}=await createClient().from("journal_entries").insert({goal_id:goal.id,date:today,note:text}).select("id,goal_id,user_id,date,note,created_at").single();
+      if (error || !data) throw error ?? new Error("Note could not be loaded");
+      setConfirmedNotes(previous=>mergeJournalEntries(previous,[data as JournalEntry]));
+      setNote("");setSaved(true);
       router.refresh();
     } catch { setError("Could not save your note. Please try again."); }
-    finally { setPending(false); }
+    finally { pendingRef.current=false;setPending(false); }
   }
   return (
     <article className="rounded-2xl bg-white p-5 shadow-sm">
@@ -61,21 +71,30 @@ export default function GoalCard({ goal, progress, today, initialNote }: {
         <div className="h-full rounded-full bg-done transition-all" style={{width:`${pct}%`}} />
       </div>
       <p className="mt-1 text-xs text-ink/60"><CountUp to={done} duration={0.6} /> of <CountUp to={goal.target} duration={1} /> · <CountUp to={pct} duration={0.6} />%</p>
-      <button onClick={() => setOpen(!open)} className="mt-3 text-sm font-medium text-spark">{open ? "Hide journal" : "Write a progress note"}</button>
-      {open && (
+      {progress.active && <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="mt-3 text-sm font-medium text-spark">{open ? "Hide journal editor" : "Write a progress note"}</button>}
+      {open && progress.active && (
         <div className="mt-2 space-y-2">
-          {progress.active && <form className="flex items-center gap-2" onSubmit={e=>{e.preventDefault();checkin(Number(value));}}>
+          <form className="flex items-center gap-2" onSubmit={e=>{e.preventDefault();checkin(Number(value));}}>
             <label className="text-sm" htmlFor={`value-${goal.id}`}>Today&apos;s {goal.unit}</label>
             <input id={`value-${goal.id}`} type="number" min="1" max="1000000000" required className="w-20 rounded-lg border border-ink/15 p-2 text-sm" value={value} onChange={e=>setValue(e.target.value)} />
             <button disabled={pending} className="rounded-full bg-ink px-3 py-1.5 text-sm text-white disabled:opacity-50">Save</button>
-          </form>}
-          {savedNote && <p className="rounded-lg bg-mist px-3 py-2 text-sm">{savedNote}</p>}
-          {progress.active && <>
-            <textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={5000} placeholder="What did you do today? How did it feel?" className="w-full rounded-lg border border-ink/15 p-2 text-sm" rows={2} />
-            <button disabled={pending} onClick={saveNote} className="rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">Save note</button>
-          </>}
+          </form>
+          <form onSubmit={e=>{e.preventDefault();saveNote();}} className="space-y-2">
+            <label className="sr-only" htmlFor={`note-${goal.id}`}>Progress note</label>
+            <textarea id={`note-${goal.id}`} value={note} onChange={e=>{setNote(e.target.value);setSaved(false);}} disabled={pending} maxLength={5000} required placeholder="What did you do today? How did it feel?" className="w-full rounded-lg border border-ink/15 p-2 text-sm" rows={3} />
+            <div className="flex items-center gap-3"><button disabled={pending || !note.trim()} className="rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">{pending ? "Saving…" : "Save note"}</button>{saved&&<span role="status" className="text-sm font-medium text-done">Note saved</span>}</div>
+          </form>
         </div>
       )}
+      {(notes.length>0||showAllNotes)&&<section id={showAllNotes?"journal":undefined} className="mt-4 space-y-2">
+        <div className="flex justify-between gap-2"><h4 className="text-sm font-semibold">Journal <span className="font-normal text-ink/50">({notes.length})</span></h4>
+          {!showAllNotes&&<Link href={`/goals/${goal.id}#journal`} className="text-xs font-medium text-spark">View all</Link>}</div>
+        {shownNotes.length===0&&<p className="text-sm text-ink/60">Your progress notes will appear here.</p>}
+        <ol className="space-y-2">{shownNotes.map(entry=><li key={entry.id} className="rounded-lg bg-mist px-3 py-2">
+          <JournalTimestamp createdAt={entry.created_at} timeZone={timeZone}/>
+          <p className="mt-1 whitespace-pre-wrap break-words text-sm">{entry.note}</p>
+        </li>)}</ol>
+      </section>}
       {error && <p role="alert" className="mt-2 text-sm text-spark">{error}</p>}
     </article>
   );

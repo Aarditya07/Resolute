@@ -12,7 +12,7 @@ export default async function Dashboard() {
   const ctx = await context();
   const { today } = ctx;
   const [goals, checkins, journal, circles, nudges, profiles, notifications] = await Promise.all([
-    myGoals(ctx),myCheckins(ctx),myJournal(ctx,undefined,today),myCircles(ctx),
+    myGoals(ctx),myCheckins(ctx),myJournal(ctx),myCircles(ctx),
     allRows<{id:string;sender_id:string;circle_id:string}>((a,b)=>ctx.supabase.from("nudges").select("id,sender_id,circle_id").eq("recipient_id",ctx.user.id).is("read_at",null).order("created_at",{ascending:false}).order("id").range(a,b)),
     allRows<{id:string;display_name:string}>((a,b)=>ctx.supabase.from("profiles").select("id,display_name").order("id").range(a,b)),
     allRows<{id:string;message:string;goal_id:string|null}>((a,b)=>ctx.supabase.from("notifications").select("id,message,goal_id").eq("user_id",ctx.user.id).is("read_at",null).order("created_at",{ascending:false}).order("id").range(a,b)),
@@ -34,7 +34,7 @@ export default async function Dashboard() {
       <NotificationInbox notifications={notifications}/>
       <NudgeInbox nudges={nudges.map(n=>({id:n.id,sender:profiles.find(p=>p.id===n.sender_id)?.display_name??"Member",circleId:n.circle_id,circleName:circles.find(c=>c.id===n.circle_id)?.name??"your circle"}))}/>
       <div className="grid gap-4 md:grid-cols-2">
-        {cards.map(({goal,progress}) => <GoalCard key={goal.id+today} goal={goal} progress={progress} today={today} initialNote={journal.find(j => j.goal_id === goal.id && j.date === today)?.note ?? ""} />)}
+        {cards.map(({goal,progress}) => <GoalCard key={goal.id+today} goal={goal} progress={progress} today={today} journal={journal.filter(j => j.goal_id === goal.id)} timeZone={ctx.hasSettings ? ctx.settings.timezone : undefined} />)}
         {!cards.length && <p className="rounded-2xl bg-white p-5 text-ink/60 shadow-sm">Your resolutions will appear here. <Link href="/goals/new" className="font-semibold text-spark">Create your first one.</Link></p>}
       </div>
     </section>

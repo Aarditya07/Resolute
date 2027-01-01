@@ -12,7 +12,7 @@ export default function LeaveCircle({id,user,owner}:{id:string;user:string;owner
     setPending(true);setError("");
     try {
       const supabase=createClient();
-      const result=owner?await supabase.from("circles").delete().eq("id",id):await supabase.from("circle_members").delete().eq("circle_id",id).eq("user_id",user);
+      const result=owner?await supabase.from("circles").delete().eq("id",id).eq("owner_id",user).select("id").single():await supabase.from("circle_members").delete().eq("circle_id",id).eq("user_id",user);
       if(result.error)throw result.error;
       router.push("/circles");router.refresh();
     } catch {setError("Could not update membership.");setPending(false);}

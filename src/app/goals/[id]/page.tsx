@@ -4,6 +4,7 @@ import CountUp from "@/components/CountUp";
 import GoalCard from "@/components/GoalCard";
 import YearGrid from "@/components/YearGrid";
 import GoalSharing from "@/components/GoalSharing";
+import GoalActionPlan from "@/components/GoalActionPlan";
 import { context, myCheckins, myJournal, myCircles } from "@/lib/data";
 import { summarize, dayIndex, targetLabel, type GoalRow } from "@/lib/progress";
 export const dynamic = "force-dynamic";
@@ -15,8 +16,8 @@ export default async function GoalPage({ params }: { params: { id: string } }) {
   if(error) throw new Error("Could not load resolution");
   if(!data) notFound();
   const goal:GoalRow=data;
-  const [checkins,journal,circles,shares] = await Promise.all([myCheckins(ctx,goal.id),myJournal(ctx,goal.id),myCircles(ctx),supabase.from("circle_goals").select("circle_id,visibility").eq("goal_id",goal.id)]);
-  if(shares.error) throw new Error("Could not load shares");
+  const [checkins,journal,circles,shares,plan] = await Promise.all([myCheckins(ctx,goal.id),myJournal(ctx,goal.id),myCircles(ctx),supabase.from("circle_goals").select("circle_id,visibility").eq("goal_id",goal.id),supabase.from("goal_plans").select("why,first_step,obstacle,backup_plan").eq("goal_id",goal.id).maybeSingle()]);
+  if(shares.error || plan.error) throw new Error("Could not load resolution details");
   const progress=summarize(goal,checkins,today);
   const stats=[
     {label:"Current streak",value:<><CountUp to={progress.streak} /> {goal.frequency === "weekly" ? "weeks" : "days"}</>},
@@ -29,10 +30,8 @@ export default async function GoalPage({ params }: { params: { id: string } }) {
       <div className="flex justify-between items-start gap-2"><div><h1 className="font-display text-3xl font-bold">{goal.title}</h1><p className="text-ink/60">{targetLabel(goal)}</p></div><Link href={`/goals/${goal.id}/edit`} className="rounded-full border-2 border-ink/20 px-4 py-2 text-sm font-semibold">Edit</Link></div>
       <div className="grid grid-cols-3 gap-3 text-center">{stats.map(s=><div key={s.label} className="rounded-2xl bg-white p-4 shadow-sm"><p className="font-display text-2xl font-bold">{s.value}</p><p className="text-sm text-ink/60">{s.label}</p></div>)}</div>
       <div className="rounded-2xl bg-white p-5 shadow-sm"><YearGrid year={Number(today.slice(0,4))} today={dayIndex(today)} dates={checkins.map(c=>c.date)}/></div>
-      <GoalCard goal={goal} today={today} progress={progress} initialNote={journal.find(j=>j.date===today)?.note ?? ""}/>
-      <div><h2 className="font-display text-xl font-semibold">Journal</h2>
-        {journal.length ? <ol className="mt-3 space-y-4 border-l-2 border-ink/15 pl-5">{journal.map(j=><li key={j.date}><p className="text-sm text-ink/60">{j.date}</p><p className="whitespace-pre-wrap">{j.note}</p></li>)}</ol> : <p className="mt-2 text-sm text-ink/60">Your progress notes will appear here.</p>}
-      </div>
+      <GoalCard goal={goal} today={today} progress={progress} journal={journal} timeZone={ctx.hasSettings ? ctx.settings.timezone : undefined} showAllNotes/>
+      <GoalActionPlan goalId={goal.id} initial={plan.data}/>
       <GoalSharing id={goal.id} circles={circles} shares={shares.data ?? []}/>
     </section>
   );

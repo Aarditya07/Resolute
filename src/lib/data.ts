@@ -37,7 +37,7 @@ export function myJournal({supabase,user}: Context, goalId?: string, date?: stri
     let q = supabase.from("journal_entries").select("*").eq("user_id",user.id);
     if (goalId) q = q.eq("goal_id",goalId);
     if (date) q = q.eq("date",date);
-    return q.order("date",{ascending:false}).order("goal_id").range(from,to);
+    return q.order("created_at",{ascending:false}).order("id",{ascending:false}).range(from,to);
   });
 }
 export function myCircles({supabase}: Context) {

@@ -4,6 +4,7 @@ import NudgeButton from "@/components/NudgeButton";
 import JoinChallengeButton from "@/components/JoinChallengeButton";
 import CheckinDiscussion from "@/components/CheckinDiscussion";
 import LeaveCircle from "@/components/LeaveCircle";
+import JournalTimestamp from "@/components/JournalTimestamp";
 import { allRows, context, myCircles } from "@/lib/data";
 import { type GoalRow, type Checkin, type JournalEntry, summarize } from "@/lib/progress";
 export const dynamic="force-dynamic";
@@ -29,7 +30,7 @@ export default async function Circles({searchParams}:{searchParams:{circle?:stri
     allRows<Share>((a,b)=>supabase.from("circle_goals").select("goal_id,visibility,challenge_id").eq("circle_id",circle.id).order("goal_id").range(a,b)),
     allRows<GoalRow>((a,b)=>supabase.from("goals").select("*").order("id").range(a,b)),
     allRows<Checkin>((a,b)=>supabase.from("checkins").select("*").order("date",{ascending:false}).order("id").range(a,b)),
-    allRows<JournalEntry>((a,b)=>supabase.from("journal_entries").select("*").order("date",{ascending:false}).order("goal_id").range(a,b)),
+    allRows<JournalEntry>((a,b)=>supabase.from("journal_entries").select("*").order("created_at",{ascending:false}).order("id",{ascending:false}).range(a,b)),
     allRows<Reaction>((a,b)=>supabase.from("reactions").select("checkin_id,user_id,emoji").eq("circle_id",circle.id).order("checkin_id").order("user_id").order("emoji").range(a,b)),
     allRows<Comment>((a,b)=>supabase.from("comments").select("id,checkin_id,user_id,body").eq("circle_id",circle.id).order("created_at").order("id").range(a,b)),
   ]);
@@ -70,12 +71,12 @@ export default async function Circles({searchParams}:{searchParams:{circle?:stri
           {checkins.slice(0,30).map(c=>{
             const g=goals.find(g=>g.id===c.goal_id);
             if(!g)return null;
-            const note=notes.find(n=>n.goal_id===c.goal_id&&n.date===c.date);
+            const dailyNotes=notes.filter(n=>n.goal_id===c.goal_id&&n.date===c.date);
             const cheers=reactions.filter(r=>r.checkin_id===c.id&&r.emoji==="👏");
             return <article key={c.id} className="rounded-2xl bg-white p-4 shadow-sm">
               <p className="text-sm"><b>{name(c.user_id)}</b> checked in on {g.title} <span className="text-ink/50">· {c.date}</span></p>
               <p className="mt-1">{c.value} {g.unit}</p>
-              {note&&<p className="mt-1 whitespace-pre-wrap">{note.note}</p>}
+              {dailyNotes.map(note=><div key={note.id} className="mt-2 rounded-lg bg-mist p-2"><JournalTimestamp createdAt={note.created_at} timeZone={ctx.hasSettings ? ctx.settings.timezone : undefined}/><p className="mt-1 whitespace-pre-wrap break-words">{note.note}</p></div>)}
               <CheckinDiscussion circle={circle.id} checkin={c.id} cheers={cheers.length} cheered={cheers.some(r=>r.user_id===user.id)} comments={comments.filter(x=>x.checkin_id===c.id).map(x=>({id:x.id,name:name(x.user_id),body:x.body}))}/>
             </article>;
           })}

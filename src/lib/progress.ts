@@ -4,7 +4,19 @@ export type GoalRow = {
   start_date: string; end_date: string; remind_at: string | null;
 };
 export type Checkin = { id: string; goal_id: string; user_id: string; date: string; value: number };
-export type JournalEntry = { goal_id: string; user_id: string; date: string; note: string };
+export type JournalEntry = { id: string; goal_id: string; user_id: string; date: string; note: string; created_at: string };
+export type GoalPlan = { why: string; first_step: string; obstacle: string; backup_plan: string };
+export function journalTimestamp(createdAt: string, timeZone: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone, day: "numeric", month: "short", year: "numeric",
+    hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  }).format(new Date(createdAt));
+}
+export function mergeJournalEntries(...lists: JournalEntry[][]) {
+  const entries = new Map<string, JournalEntry>();
+  for (const list of lists) for (const entry of list) entries.set(entry.id, entry);
+  return [...entries.values()].sort((a,b) => Date.parse(b.created_at)-Date.parse(a.created_at) || b.id.localeCompare(a.id));
+}
 export type Circle = { id: string; name: string; owner_id: string; invite_code: string };
 export type Settings = {
   remind_at: string; quiet_from: string; quiet_to: string; timezone: string;
