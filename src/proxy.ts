@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -27,7 +27,16 @@ export async function middleware(request: NextRequest) {
   try {
     const { data, error } = await supabase.auth.getUser();
     if (data.user && !error) {
-      if (login) destination = "/dashboard";
+      const access = await supabase.rpc("account_access");
+      if (access.error || !access.data || typeof access.data.active !== "boolean") {
+        if (!login) destination = "/login?error=session";
+      } else if (!access.data.active) {
+        destination = "/suspended";
+      } else if (request.nextUrl.pathname.startsWith("/admin") && !access.data.admin) {
+        destination = "/dashboard";
+      } else if (login) {
+        destination = "/dashboard";
+      }
     } else if (!login) {
       destination = error && error.name !== "AuthSessionMissingError" ? "/login?error=session" : "/login";
     }
@@ -45,5 +54,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/login", "/dashboard/:path*", "/goals/:path*", "/circles/:path*", "/settings/:path*"],
+  matcher: ["/login", "/dashboard/:path*", "/goals/:path*", "/circles/:path*", "/settings/:path*", "/admin/:path*"],
 };

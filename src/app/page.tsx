@@ -1,8 +1,9 @@
-import Link from "next/link";
 import FeatureCarousel from "@/components/FeatureCarousel";
 import IntroHero from "@/components/IntroHero";
 import NewYearCountdown from "@/components/NewYearCountdown";
+import HomeCTA from "@/components/HomeCTA";
 import ScrollReveal from "@/components/ScrollReveal";
+import DeveloperLanyard from "@/components/DeveloperLanyard";
 
 export default function Home() {
   return (
@@ -25,10 +26,10 @@ export default function Home() {
 
       <section className="mt-24 rounded-2xl bg-ink p-8 text-center text-white">
         <h2 className="font-display text-2xl font-bold">Ready to start your year?</h2>
-        <Link href="/login" className="mt-5 inline-block rounded-full bg-spark px-8 py-3 font-semibold text-white">
-          Sign in to get started
-        </Link>
+        <HomeCTA />
       </section>
+
+      <DeveloperLanyard />
     </>
   );
 }
