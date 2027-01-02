@@ -9,11 +9,12 @@ import GoalActionPlan from "@/components/GoalActionPlan";
 import { context, myCheckins, myJournal, myCircles } from "@/lib/data";
 import { summarize, dayIndex, targetLabel, activityHistory, type GoalRow } from "@/lib/progress";
 export const dynamic = "force-dynamic";
-export default async function GoalPage({ params }: { params: { id: string } }) {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.id)) notFound();
+export default async function GoalPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
   const ctx = await context();
   const {today,supabase,user}=ctx;
-  const {data,error}=await supabase.from("goals").select("*").eq("id",params.id).eq("user_id",user.id).maybeSingle();
+  const {data,error}=await supabase.from("goals").select("*").eq("id",id).eq("user_id",user.id).maybeSingle();
   if(error) throw new Error("Could not load resolution");
   if(!data) notFound();
   const goal:GoalRow=data;

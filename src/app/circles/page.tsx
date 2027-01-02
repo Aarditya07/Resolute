@@ -13,11 +13,12 @@ type Profile={id:string;display_name:string};
 type Share={goal_id:string;visibility:string;challenge_id:string};
 type Reaction={checkin_id:string;user_id:string;emoji:string};
 type Comment={id:string;checkin_id:string;user_id:string;body:string};
-export default async function Circles({searchParams}:{searchParams:{circle?:string}}) {
+export default async function Circles({searchParams}:{searchParams:Promise<{circle?:string | string[]}>}) {
   const ctx=await context();
   const {supabase,user,today}=ctx;
   const circles=await myCircles(ctx);
-  const circle=circles.find(c=>c.id===searchParams.circle)??circles[0];
+  const { circle: requestedCircle } = await searchParams;
+  const circle=circles.find(c=>c.id===requestedCircle)??circles[0];
   const actions=<div className="flex flex-wrap gap-2 text-sm font-semibold">
     <Link href="/circles/join" className="rounded-full border-2 border-ink/20 px-4 py-2">Join a circle</Link>
     <Link href="/circles/new" className="rounded-full bg-ink px-4 py-2 text-white">Create a circle</Link>

@@ -4,7 +4,7 @@ A resolution tracker with individual goals, check-ins, streaks, journals, and sh
 
 ## Development
 
-Use Node.js 22 or later (the Supabase SDK requires it).
+Use Node.js 24 LTS (the application and Vercel use the same major version).
 
 1. Run `npm ci`.
 2. Copy `.env.example` to `.env.local` only if it does not already exist. Set the Supabase project URL and publishable key from the project dashboard. Never put a secret or service-role key in the frontend.
@@ -12,7 +12,7 @@ Use Node.js 22 or later (the Supabase SDK requires it).
 4. Set Auth's Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to the redirect allowlist. Enable email magic links and configure Google OAuth with the Supabase callback URI.
 5. Run `npm run dev` and open [localhost:3000](http://localhost:3000).
 
-Stop the development server before running `npm run build` because Next.js 14 uses the same generated `.next` directory for both modes.
+The app uses Next.js 16 and React 19. Stop the development server before running the production build.
 
 ## Backend
 
@@ -23,23 +23,24 @@ Stop the development server before running `npm run build` because Next.js 14 us
 - Optional private action plans let users record their motivation, first step, likely obstacle and fallback. These are never included in circle shares.
 - Configure your time zone in Settings. Until it is saved, the backend uses UTC. Weekly streaks use Monday-based calendar weeks.
 - The scheduled reminder job `resolute-in-app-reminders` runs every ten minutes in Supabase Cron. It deduplicates daily or weekly goal reminders and Sunday summaries, respects quiet hours and user preferences, and skips completed goals. Browser push and email delivery need a separate delivery integration, so those settings currently only save preferences.
-- The old SQLite/Drizzle files are retained for reference and recovery; application routes no longer read them. No local SQLite rows were imported. The old mock records were examples and do not appear in authenticated pages.
+- The old SQLite/Drizzle prototype is archived under `legacy/sqlite` for reference and recovery and is excluded from active compilation, scripts and dependencies; application routes use only Supabase. No local SQLite rows were imported. The old mock records were examples and do not appear in authenticated pages.
 
 ## Verification
 
 ```bash
-node --import tsx --test tests/progress.test.ts
-npx tsc --noEmit
+npm test
+npm run typecheck
+npm audit
 npm run lint
 npm run build
 ```
 
 The SQL files in `supabase/tests` use transactions with disposable fixture identities and rollback. Run on a local/test Supabase database (or a carefully controlled hosted SQL session). They verify account isolation, sharing, challenge joining, nudges, and scheduled notifications. The hosted migration history should match the checked-in migration filenames.
 
-Before public deployment, configure the production authentication redirect URL, reliable authentication email delivery, any browser-push/email reminder providers, and perform a two-account browser test. Never commit `.env.local`.
+Before public deployment, follow [the Vercel deployment checklist](docs/DEPLOYMENT.md). Never commit `.env.local`.
 
 ## React Bits interface
-Resolute includes nine React Bits TypeScript/Tailwind components obtained from the upstream public registry: Magic Bento, Click Spark, Stepper, Holo Card, Activity Ribbon, Fold Send, Star Border, Animated List and Bell Toggle. Their license is retained in `src/components/react-bits/LICENSE.md`. The application adapts the components for React 18, Tailwind 3, the Resolute palette, accessible list semantics, and confirmed backend actions.
+Resolute includes nine React Bits TypeScript/Tailwind components obtained from the upstream public registry: Magic Bento, Click Spark, Stepper, Holo Card, Activity Ribbon, Fold Send, Star Border, Animated List and Bell Toggle. Their license is retained in `src/components/react-bits/LICENSE.md`. The application adapts the components for React 19, Tailwind 3, the Resolute palette, accessible list semantics, and confirmed backend actions.
 - Dashboard cards, activity charts and achievements use existing authenticated goal/check-in records. Achievements are derived from saved history, not a separate award table; corrections to check-ins can change their earned state. No new database migration is needed.
 - The new-goal wizard preserves entered values across steps and uses the original atomic create-resolution RPC. Editing remains a single form.
 - Email and browser-push reminder preferences can be saved; external delivery remains a separate integration.
