@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { context } from "@/lib/data";
+import type { FeedbackSummary } from "@/lib/feedback";
 import AdminAccountAction from "@/components/AdminAccountAction";
 import AdminReportActions from "@/components/AdminReportActions";
 
@@ -41,11 +42,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const status = typeof params.status === "string" && statuses.includes(params.status) ? params.status : "pending";
   const userOffset = offset(params.users);
   const reportOffset = offset(params.reports);
-  const [overview, accounts, reports, activity] = await Promise.all([
+  const [overview, accounts, reports, activity, feedback] = await Promise.all([
     ctx.supabase.rpc("admin_overview"),
     ctx.supabase.rpc("admin_users", { p_query: search, p_offset: userOffset }),
     ctx.supabase.rpc("admin_reports", { p_status: status, p_offset: reportOffset }),
     ctx.supabase.rpc("admin_activity"),
+    ctx.supabase.rpc("admin_feedback_summary"),
   ]);
   if ([overview, accounts, reports, activity].some(r => r.error || r.data == null)) throw new Error("Could not load administrator data");
   const stats = overview.data as Overview;
@@ -67,6 +69,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     for (const [key,value] of Object.entries(changes)) q.set(key,String(value));
     return `/admin?${q.toString()}${anchor}`;
   };
+  const feedbackStats = feedback.error ? null : feedback.data as FeedbackSummary | null;
   return (
     <section className="space-y-7 pt-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -85,6 +88,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <article className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm font-medium text-ink/60">Database</p><p className="mt-2 font-display text-lg font-semibold text-done">Connected</p><p className="mt-2 text-xs text-ink/60">Checked {formatDate(stats.checked_at)}</p></article>
         <article className="rounded-2xl bg-white p-5 shadow-sm"><p className="text-sm font-medium text-ink/60">In-app reminder scheduler</p><p className={`mt-2 font-display text-lg font-semibold capitalize ${stats.reminders.status === "succeeded" ? "text-done" : "text-ink"}`}>{stats.reminders.status}</p><p className="mt-2 text-xs text-ink/60">Last run: {formatDate(stats.reminders.last_run)}</p></article>
       </div>
+      <Link href="/admin/feedback" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-5 shadow-sm hover:ring-2 hover:ring-spark/50">
+        <div><h2 className="font-display text-xl font-semibold">User feedback</h2><p className="mt-1 text-sm text-ink/60">Reviews, bug reports and feature requests.</p></div>
+        <div className="flex items-center gap-3">{feedbackStats && <span className="rounded-full bg-sun/20 px-3 py-1 text-sm font-semibold">{feedbackStats.new} new</span>}<span className="text-sm font-semibold text-spark">Open inbox →</span></div>
+      </Link>
       <div id="reports" className="scroll-mt-4 rounded-2xl bg-white p-5 shadow-sm">
         <h2 className="font-display text-xl font-semibold">Reported comments</h2>
         <p className="mt-1 text-sm text-ink/60">Review only content explicitly reported by circle members. Hiding a comment is reversible.</p>

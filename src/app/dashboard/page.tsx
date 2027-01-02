@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FeedbackForm from "@/components/FeedbackForm";
 import DashboardOverview from "@/components/DashboardOverview";
 import AchievementCards from "@/components/AchievementCards";
 import CountUp from "@/components/CountUp";
@@ -39,6 +40,7 @@ export default async function Dashboard() {
       </div>
       <DashboardOverview active={cards.filter(c=>c.progress.active&&c.progress.done<c.goal.target).length} streak={best?.progress.streak??0} streakUnit={best?.goal.frequency==="weekly"?"consecutive weeks":"consecutive days"} completed={completed} remaining={remaining}/>
       <div className="rounded-2xl bg-white p-5 shadow-sm"><YearGrid today={day} year={year} dates={checkins.map(c => c.date)} /></div>
+      <FeedbackForm/>
       <NotificationInbox notifications={notifications}/>
       <NudgeInbox nudges={nudges.map(n=>({id:n.id,sender:profiles.find(p=>p.id===n.sender_id)?.display_name??"Member",circleId:n.circle_id,circleName:circles.find(c=>c.id===n.circle_id)?.name??"your circle"}))}/>
       <div className="grid gap-4 md:grid-cols-2">

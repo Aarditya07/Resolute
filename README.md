@@ -39,7 +39,7 @@ npm run lint
 npm run build
 ```
 
-The SQL files in `supabase/tests` use transactions with disposable fixture identities and rollback. Run on a local/test Supabase database (or a carefully controlled hosted SQL session). They verify account isolation, sharing, challenge joining, nudges, and scheduled notifications. The hosted migration history should match the checked-in migration filenames.
+The SQL files in `supabase/tests` use transactions with disposable fixture identities and rollback. Run on a local/test Supabase database (or a carefully controlled hosted SQL session). They verify account isolation, sharing, challenge joining, nudges, scheduled notifications, admin moderation, and private product feedback. The hosted migration history should match the checked-in migration filenames.
 
 Before public deployment, follow [the Vercel deployment checklist](docs/DEPLOYMENT.md). Never commit `.env.local`.
 

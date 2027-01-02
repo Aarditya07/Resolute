@@ -13,7 +13,7 @@
   are inaccessible to other accounts; progress-only sharing does not expose
   notes. Confirm a member can leave but cannot delete the circle; verify only
   the creator can delete it and that personal goals survive circle deletion.
-  Verify the provisioned administrator can open /admin, ordinary accounts cannot, and a fixture suspension/restore works without deleting data. See [administration](ADMIN.md).
+  Verify the provisioned administrator can open /admin, ordinary accounts cannot, and a fixture suspension/restore works without deleting data. Submit one feedback item, confirm the admin inbox and status updates, and verify the ordinary account cannot access the inbox. See [administration](ADMIN.md).
 - Cancel and confirm sign-out. Verify signed-out access to protected routes
   redirects to login.
 
@@ -22,7 +22,7 @@
 1. Import the GitHub repository into Vercel. Use the Next.js framework preset,
    repository root, and Node.js 24.x. Use the default install/build commands
    (lockfile-based install and `npm run build`). Deploy the reviewed branch
-   as a preview before promoting or merging it for production.
+   as a protected preview where available before promoting or merging it for production. Vercel project creation can trigger a first production deployment, so check the intended branch and deployment protection before starting.
 2. Set these environment variables for the intended environment(s):
    - `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL.
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Supabase publishable key.

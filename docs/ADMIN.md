@@ -38,3 +38,20 @@ No automatic promotions occur on new signups or email changes. Revocation is lik
 The five private moderation tables deliberately have RLS enabled, no direct browser grants and no permissive policies. Supabase's INFO diagnostic "RLS Enabled No Policy" is therefore expected for them. All access is through fixed-search-path functions with live authorization checks; only invoker wrappers are exposed through the Data API. The previous password-leak protection warning is separate.
 
 Run `supabase/tests/admin_moderation.sql` as a transactional fixture regression on a local/test database. The hosted project was also verified with fixtures rolled back. Verify real sign-in with the administrator and a separate ordinary account before launch.
+
+## Product feedback
+
+Signed-in users can open **Give feedback** on My goals, choose a category and
+affected page, optionally rate their experience, and send a message. The page
+is a user-selected label, not a captured URL. The administrator opens
+**User feedback** from the admin dashboard to see new submissions, rating
+averages, sender names, timestamps, and filterable status updates. Rating
+averages are per rated submission, not per distinct account. Status changes
+record their last review time. No email or push notification is sent.
+
+Feedback is private to the admin inbox; submissions do not expose journal or
+goal data. The feedback table is also private with RLS and no direct client
+grants or policies. Five submissions per signed-in account per hour are
+allowed; retrying an already-received request does not create a duplicate.
+
+Run `supabase/tests/user_feedback.sql` with the other rollback-only SQL tests.
