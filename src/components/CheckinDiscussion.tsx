@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import ReportComment from "@/components/ReportComment";
 
-export default function CheckinDiscussion({circle,checkin,cheers,cheered,comments}:{circle:string;checkin:string;cheers:number;cheered:boolean;comments:{id:string;name:string;body:string}[]}) {
+export default function CheckinDiscussion({circle,checkin,cheers,cheered,comments}:{circle:string;checkin:string;cheers:number;cheered:boolean;comments:{id:string;name:string;body:string;canReport:boolean}[]}) {
   const router=useRouter();
   const [open,setOpen]=useState(false);
   const [body,setBody]=useState("");
@@ -39,7 +40,7 @@ export default function CheckinDiscussion({circle,checkin,cheers,cheered,comment
       <button onClick={()=>setOpen(!open)} className="rounded-full bg-mist px-3 py-1">Comment {comments.length || ""}</button>
     </div>
     {open && <div className="mt-3 space-y-2">
-      {comments.map(c=><p key={c.id} className="rounded-lg bg-mist p-2 text-sm"><b>{c.name}</b> {c.body}</p>)}
+      {comments.map(c=><div key={c.id} className="rounded-lg bg-mist p-2 text-sm"><p className="break-words"><b>{c.name}</b> {c.body}</p>{c.canReport && <ReportComment commentId={c.id}/>}</div>)}
       <form onSubmit={comment} className="flex gap-2"><input className="min-w-0 flex-1 rounded-lg border border-ink/15 p-2 text-sm" value={body} onChange={e=>setBody(e.target.value)} required maxLength={1000} placeholder="Encourage your friend" aria-label="Comment"/><button disabled={pending} className="rounded-full bg-ink px-3 py-1 text-sm text-white disabled:opacity-50">Send</button></form>
     </div>}
     {error&&<p role="alert" className="mt-2 text-sm text-spark">{error}</p>}

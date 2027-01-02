@@ -4,7 +4,7 @@
 
 - Use Node.js 24.x locally. Run `npm ci`, `npm test`, `npm run typecheck`,
   `npm run lint`, `npm audit` and `npm run build`.
-- Ensure the five SQL migration versions in the repository match the hosted
+- Ensure all SQL migration versions in the repository match the hosted
   Supabase project. The existing Resolute project already has these migrations.
   Never re-run them blindly or run the archived SQLite seed.
 - Test with two different real accounts in separate browser profiles. Create a
@@ -13,6 +13,7 @@
   are inaccessible to other accounts; progress-only sharing does not expose
   notes. Confirm a member can leave but cannot delete the circle; verify only
   the creator can delete it and that personal goals survive circle deletion.
+  Verify the provisioned administrator can open /admin, ordinary accounts cannot, and a fixture suspension/restore works without deleting data. See [administration](ADMIN.md).
 - Cancel and confirm sign-out. Verify signed-out access to protected routes
   redirects to login.
 

@@ -32,7 +32,10 @@ export default async function Dashboard() {
           <h1 className="font-display text-3xl font-bold">Your {year}</h1>
           <p className="text-ink/60">Day <CountUp to={day+1} duration={1.2} /> of <CountUp to={daysInYear(year)} duration={1.2} />. You have <CountUp to={remaining} duration={1.2} /> check-ins due.</p>
         </div>
-        <Link href="/goals/new" className="shrink-0 rounded-full bg-spark px-5 py-2.5 font-semibold text-white">New resolution</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {ctx.isAdmin && <Link href="/admin" className="rounded-full border-2 border-ink/20 px-5 py-2.5 text-sm font-semibold">Admin dashboard</Link>}
+          <Link href="/goals/new" className="shrink-0 rounded-full bg-spark px-5 py-2.5 font-semibold text-white">New resolution</Link>
+        </div>
       </div>
       <DashboardOverview active={cards.filter(c=>c.progress.active&&c.progress.done<c.goal.target).length} streak={best?.progress.streak??0} streakUnit={best?.goal.frequency==="weekly"?"consecutive weeks":"consecutive days"} completed={completed} remaining={remaining}/>
       <div className="rounded-2xl bg-white p-5 shadow-sm"><YearGrid today={day} year={year} dates={checkins.map(c => c.date)} /></div>

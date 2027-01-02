@@ -78,7 +78,7 @@ export default async function Circles({searchParams}:{searchParams:Promise<{circ
               <p className="text-sm"><b>{name(c.user_id)}</b> checked in on {g.title} <span className="text-ink/50">· {c.date}</span></p>
               <p className="mt-1">{c.value} {g.unit}</p>
               {dailyNotes.map(note=><div key={note.id} className="mt-2 rounded-lg bg-mist p-2"><JournalTimestamp createdAt={note.created_at} timeZone={ctx.hasSettings ? ctx.settings.timezone : undefined}/><p className="mt-1 whitespace-pre-wrap break-words">{note.note}</p></div>)}
-              <CheckinDiscussion circle={circle.id} checkin={c.id} cheers={cheers.length} cheered={cheers.some(r=>r.user_id===user.id)} comments={comments.filter(x=>x.checkin_id===c.id).map(x=>({id:x.id,name:name(x.user_id),body:x.body}))}/>
+              <CheckinDiscussion circle={circle.id} checkin={c.id} cheers={cheers.length} cheered={cheers.some(r=>r.user_id===user.id)} comments={comments.filter(x=>x.checkin_id===c.id).map(x=>({id:x.id,name:name(x.user_id),body:x.body,canReport:x.user_id!==user.id}))}/>
             </article>;
           })}
         </div>

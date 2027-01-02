@@ -7,10 +7,14 @@ export async function context() {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) redirect("/login");
   const user = data.user;
+  const access = await supabase.rpc("account_access");
+  if (access.error || typeof access.data?.active !== "boolean") throw new Error("Could not verify account access");
+  if (!access.data.active) redirect("/suspended");
+  const isAdmin = access.data.admin === true;
   const settingsResult = await supabase.from("reminder_settings").select("remind_at,quiet_from,quiet_to,timezone,push,email,weekly,in_app").eq("user_id", user.id).maybeSingle();
   if (settingsResult.error) throw new Error("Could not load reminder settings");
   const settings: Settings = settingsResult.data ?? defaultSettings;
-  return { supabase, user, settings, hasSettings: !!settingsResult.data, today: localDate(settings.timezone) };
+  return { supabase, user, isAdmin, settings, hasSettings: !!settingsResult.data, today: localDate(settings.timezone) };
 }
 export type Context = Awaited<ReturnType<typeof context>>;
 export async function allRows<T>(fetch: (from: number, to: number) => PromiseLike<{data: T[] | null; error: unknown}>): Promise<T[]> {

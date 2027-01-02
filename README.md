@@ -25,6 +25,10 @@ The app uses Next.js 16 and React 19. Stop the development server before running
 - The scheduled reminder job `resolute-in-app-reminders` runs every ten minutes in Supabase Cron. It deduplicates daily or weekly goal reminders and Sunday summaries, respects quiet hours and user preferences, and skips completed goals. Browser push and email delivery need a separate delivery integration, so those settings currently only save preferences.
 - The old SQLite/Drizzle prototype is archived under `legacy/sqlite` for reference and recovery and is excluded from active compilation, scripts and dependencies; application routes use only Supabase. No local SQLite rows were imported. The old mock records were examples and do not appear in authenticated pages.
 
+## Administration
+
+The secured administrator dashboard provides aggregate metrics, a minimal account directory, reported-circle-comment moderation, reversible suspensions, and audit history. See [administration](docs/ADMIN.md) for access and provisioning. Private journals and plans are never exposed by the admin APIs.
+
 ## Verification
 
 ```bash
