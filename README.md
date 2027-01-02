@@ -40,7 +40,9 @@ The SQL files in `supabase/tests` use transactions with disposable fixture ident
 Before public deployment, follow [the Vercel deployment checklist](docs/DEPLOYMENT.md). Never commit `.env.local`.
 
 ## React Bits interface
-Resolute includes nine React Bits TypeScript/Tailwind components obtained from the upstream public registry: Magic Bento, Click Spark, Stepper, Holo Card, Activity Ribbon, Fold Send, Star Border, Animated List and Bell Toggle. Their license is retained in `src/components/react-bits/LICENSE.md`. The application adapts the components for React 19, Tailwind 3, the Resolute palette, accessible list semantics, and confirmed backend actions.
+Resolute includes ten React Bits TypeScript/Tailwind components obtained from the upstream public registry: Magic Bento, Click Spark, Stepper, Holo Card, Activity Ribbon, Fold Send, Star Border, Animated List, Bell Toggle and Lanyard. Their license is retained in `src/components/react-bits/LICENSE.md`. The application adapts the components for React 19, Tailwind 3, the Resolute palette, accessible list semantics, and confirmed backend actions.
 - Dashboard cards, activity charts and achievements use existing authenticated goal/check-in records. Achievements are derived from saved history, not a separate award table; corrections to check-ins can change their earned state. No new database migration is needed.
 - The new-goal wizard preserves entered values across steps and uses the original atomic create-resolution RPC. Editing remains a single form.
 - Email and browser-push reminder preferences can be saved; external delivery remains a separate integration.
+
+- The homepage developer credits use the official React Bits Lanyard with custom text-only badge artwork, a plain navy ribbon, lazy loading, and a static reduced-motion/no-WebGL fallback. Contact links remain accessible outside the 3D surface.

@@ -3,6 +3,7 @@ import IntroHero from "@/components/IntroHero";
 import NewYearCountdown from "@/components/NewYearCountdown";
 import HomeCTA from "@/components/HomeCTA";
 import ScrollReveal from "@/components/ScrollReveal";
+import DeveloperLanyard from "@/components/DeveloperLanyard";
 
 export default function Home() {
   return (
@@ -27,6 +28,8 @@ export default function Home() {
         <h2 className="font-display text-2xl font-bold">Ready to start your year?</h2>
         <HomeCTA />
       </section>
+
+      <DeveloperLanyard />
     </>
   );
 }
